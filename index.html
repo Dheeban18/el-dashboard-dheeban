@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EL Leadership Readiness Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e222c;
+    --border: #2a2f3d;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --l2: #4ade80;
+    --l2-dim: #1a3d28;
+    --l1: #fbbf24;
+    --l1-dim: #3d2e0a;
+    --l0: #f87171;
+    --l0-dim: #3d1212;
+    --accent: #818cf8;
+    --accent-dim: #1e2155;
+    --s-strength: #4ade80;
+    --s-weakness: #f87171;
+    --s-opp: #818cf8;
+    --s-threat: #fbbf24;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; min-height: 100vh; line-height: 1.6; }
+
+  .header { padding: 36px 48px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .header-left h1 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+  .header-left p { color: var(--muted); margin-top: 4px; font-size: 13px; }
+  .header-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat-pill { display: flex; flex-direction: column; align-items: center; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); min-width: 72px; }
+  .stat-pill .num { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; line-height: 1; }
+  .stat-pill .lbl { font-size: 10px; color: var(--muted); margin-top: 3px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+  .stat-pill.l2 { border-color: var(--l2); background: var(--l2-dim); } .stat-pill.l2 .num { color: var(--l2); }
+  .stat-pill.l1 { border-color: var(--l1); background: var(--l1-dim); } .stat-pill.l1 .num { color: var(--l1); }
+  .stat-pill.l0 { border-color: var(--l0); background: var(--l0-dim); } .stat-pill.l0 .num { color: var(--l0); }
+  .stat-pill.total .num { color: var(--accent); }
+  .stat-pill.incomplete { border-color: #f87171; background: #3d1212; } .stat-pill.incomplete .num { color: #f87171; }
+
+  .controls { padding: 16px 48px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .filter-label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+  select, input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; outline: none; }
+  input[type="text"] { min-width: 200px; }
+  .btn-group { display: flex; gap: 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
+  .btn { padding: 5px 14px; border-radius: 6px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 500; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+  .btn.active, .btn:hover { background: var(--accent-dim); color: var(--accent); }
+
+  .main { padding: 28px 48px; }
+
+  .overview-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 18px; margin-bottom: 28px; }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+  .chart-card h3 { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 18px; }
+
+  .centre-bar-wrap { margin-bottom: 9px; }
+  .centre-bar-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+  .centre-bar-label .name { font-weight: 600; color: #fff; text-transform: capitalize; }
+  .centre-bar-track { height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; display: flex; }
+
+  .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .radar-item { display: flex; flex-direction: column; gap: 3px; }
+  .radar-row { display: flex; justify-content: space-between; align-items: center; }
+  .radar-lbl { font-size: 11px; color: var(--muted); }
+  .radar-track { flex: 1; height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin: 0 6px; }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .level-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+  .level-badge.l2 { background: var(--l2-dim); color: var(--l2); border: 1px solid var(--l2); }
+  .level-badge.l1 { background: var(--l1-dim); color: var(--l1); border: 1px solid var(--l1); }
+  .level-badge.l0 { background: var(--l0-dim); color: var(--l0); border: 1px solid var(--l0); }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; margin-bottom: 32px; }
+
+  .vol-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .vol-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+  .vol-card.l2::before { background: var(--l2); }
+  .vol-card.l1::before { background: var(--l1); }
+  .vol-card.l0::before { background: var(--l0); }
+  .vol-card.incomplete-data { opacity: 0.75; }
+  .vol-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+
+  .vol-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .vol-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #fff; text-transform: capitalize; }
+  .vol-centre { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; text-transform: capitalize; }
+
+  .one-liner { font-size: 12px; color: #a8b0c8; margin-bottom: 10px; line-height: 1.5; font-style: italic; border-left: 2px solid var(--border); padding-left: 8px; }
+  .one-liner.loading { color: var(--muted); }
+  .one-liner.no-data { color: var(--l0); border-color: var(--l0-dim); }
+
+  .vol-mini-scores { display: flex; gap: 4px; align-items: flex-start; margin-bottom: 10px; }
+  .score-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .mini-score { width: 24px; height: 24px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .mini-score.s3 { background: #1a3d28; color: var(--l2); }
+  .mini-score.s2 { background: #3d2e0a; color: var(--l1); }
+  .mini-score.s1 { background: #3d1212; color: var(--l0); }
+  .mini-score.sn { background: var(--surface2); color: var(--muted); }
+  .mini-score-label { font-size: 9px; color: var(--muted); text-align: center; }
+
+  .rank-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .rank-badge.r-high { background: #1a3d28; color: var(--l2); }
+  .rank-badge.r-mid { background: #3d2e0a; color: var(--l1); }
+  .rank-badge.r-low { background: #3d1212; color: var(--l0); }
+
+  .vol-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .att-bar-wrap { display: flex; align-items: center; gap: 6px; flex: 1; }
+  .att-label { font-size: 10px; color: var(--muted); }
+  .att-bar-track { flex: 1; height: 4px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .att-bar-fill { height: 100%; border-radius: 99px; }
+  .att-pct { font-size: 11px; font-weight: 600; min-width: 32px; text-align: right; }
+  .flags { display: flex; gap: 4px; margin-left: 8px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; width: 100%; max-width: 660px; max-height: 90vh; overflow-y: auto; padding: 32px; position: relative; }
+  .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: var(--l0-dim); color: var(--l0); }
+  .modal-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: #fff; text-transform: capitalize; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 6px; text-transform: capitalize; }
+  .modal-oneliner { font-size: 14px; color: #a8b0c8; font-style: italic; margin-bottom: 20px; padding: 10px 14px; background: var(--surface2); border-radius: 10px; border-left: 3px solid var(--accent); }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+  .modal-text { font-size: 13px; color: var(--text); line-height: 1.6; background: var(--surface2); padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
+  .metric-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; background: var(--surface2); border-radius: 6px; font-size: 11px; color: var(--text); font-weight: 500; }
+  .metric-tag.good { color: var(--l2); }
+  .metric-tag.warn { color: var(--l1); }
+  .metric-tag.bad { color: var(--l0); }
+
+  /* SWOT */
+  .swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .swot-box { border-radius: 12px; padding: 14px; border: 1px solid; }
+  .swot-box.S { background: #0d2618; border-color: #1a5c3a; }
+  .swot-box.W { background: #2a0e0e; border-color: #5c1a1a; }
+  .swot-box.O { background: #12103a; border-color: #2d2970; }
+  .swot-box.T { background: #2a200a; border-color: #6b4f10; }
+  .swot-label { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .swot-box.S .swot-label { color: var(--s-strength); }
+  .swot-box.W .swot-label { color: var(--s-weakness); }
+  .swot-box.O .swot-label { color: var(--s-opp); }
+  .swot-box.T .swot-label { color: var(--s-threat); }
+  .swot-items { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .swot-items li { font-size: 12px; line-height: 1.5; color: var(--text); padding-left: 14px; position: relative; }
+  .swot-items li::before { content: '▸'; position: absolute; left: 0; font-size: 10px; }
+  .swot-box.S .swot-items li::before { color: var(--s-strength); }
+  .swot-box.W .swot-items li::before { color: var(--s-weakness); }
+  .swot-box.O .swot-items li::before { color: var(--s-opp); }
+  .swot-box.T .swot-items li::before { color: var(--s-threat); }
+
+  .swot-loading { text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+  .swot-loading .spinner { width: 28px; height: 28px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .no-data-banner { background: var(--l0-dim); border: 1px solid var(--l0); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--l0); margin-bottom: 16px; }
+
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .header, .controls, .main { padding-left: 16px; padding-right: 16px; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .swot-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>🎯 EL Leadership Readiness</h1>
+    <p>Emerging Leader watchlist · All 8 centres · AI-powered SWOT & profiling</p>
+  </div>
+  <div class="header-stats" id="headerStats"></div>
+</div>
+
+<div class="controls">
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="filter-label">Centre</span>
+    <select id="centreFilter"></select>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="filter-label">Level</span>
+    <div class="btn-group" id="levelFilter">
+      <button class="btn active" data-level="all">All</button>
+      <button class="btn" data-level="2">Level 2</button>
+      <button class="btn" data-level="1">Level 1</button>
+      <button class="btn" data-level="0">Level 0</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="filter-label">Data</span>
+    <div class="btn-group" id="dataFilter">
+      <button class="btn active" data-data="all">All</button>
+      <button class="btn" data-data="complete">Complete</button>
+      <button class="btn" data-data="incomplete">Incomplete</button>
+    </div>
+  </div>
+  <div style="margin-left:auto">
+    <input type="text" id="searchInput" placeholder="Search volunteer…">
+  </div>
+</div>
+
+<div class="main">
+  <div class="overview-grid">
+    <div class="chart-card"><h3>Distribution by Centre</h3><div id="centreChart"></div></div>
+    <div class="chart-card"><h3>Overall Level Split</h3><div class="donut-wrap" id="donutWrap"></div></div>
+    <div class="chart-card"><h3>Avg Scores Across Dimensions</h3><div class="score-grid" id="dimensionScores"></div></div>
+  </div>
+  <div id="volContainer"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const DATA = [{"name":"Ayush","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":2,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Motivated, Energetic, Open, Invested","initiatives":"Managed Classes and LC calls in the LC leader's absence, Crowdfunding coach, Science Fair, MAP","growth_areas":"Needs to be specific in discussions","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"Shubha","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":true,"attendance":0.67,"about":"Enthusiastic, Ready to Help, Vocal","initiatives":"Stepped up to help with LIFT classes & is a crowdfunding coach","growth_areas":"Needs consistency","eligible":true,"avg_score":2.5,"level":1,"text_score":3},{"name":"Akshata","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":1,"participation":2,"beyond_call":2,"openness":3,"motivation":1,"has_complaints":false,"attendance":0.74,"about":"Very creative, energetic","initiatives":"Crowdfunding coach and also help with LIFT","growth_areas":"Unresponsive on groups","eligible":true,"avg_score":1.83,"level":0,"text_score":3},{"name":"Gousika","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":2,"beyond_call":3,"openness":2,"motivation":2,"has_complaints":true,"attendance":0.74,"about":"Determined, Perseverant, Hard-working","initiatives":"Helped with our independence day and childrens day event preorg, choreography and resource collection + Science Fair","growth_areas":"I would appreciate more interest in the community and not only her one small friend circle","eligible":true,"avg_score":2.17,"level":1,"text_score":3},{"name":"Dhanush","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":0.89,"about":"Creative, Hardworking, Open to Feedback","initiatives":"Is also a LIFT volunteer, helped us create a play for class, etc.","growth_areas":"None as of now","eligible":true,"avg_score":2.33,"level":1,"text_score":3},{"name":"Sharadhi","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.74,"about":"Hardworking, Resilient, Creative","initiatives":"Is a LIFT volunteer as well, helped with science fair","growth_areas":"None as of now","eligible":true,"avg_score":2.67,"level":2,"text_score":3},{"name":"Suman","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":2,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.9,"about":"Reliable, creative, vocal, genuine","initiatives":"Helped with LIFT, very active during celebrations","growth_areas":"None as of now","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"Ankitha","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Consistent, motivated","initiatives":"Helped with MAP visit, crowdfunding drive","growth_areas":"Inconsistent to class","eligible":true,"avg_score":2.33,"level":1,"text_score":3},{"name":"Prateek","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":1,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":0.87,"about":"High involved, understands and caters to the kids","initiatives":"Took charge of Science fair, MAP Visit, LIFT","growth_areas":"Is very reserved and shy","eligible":true,"avg_score":2.17,"level":1,"text_score":3},{"name":"Nikhil","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":2,"motivation":3,"has_complaints":false,"attendance":0.83,"about":"Motivated, Energetic, Vocal, Creative, Dependable, Ambitious","initiatives":"Science fair, all celebrations, conducted assembly for the kids by understanding their learning lags.","growth_areas":"A little disengaged after December","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"Drithi","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":2,"beyond_call":1,"openness":2,"motivation":1,"has_complaints":true,"attendance":0.58,"about":"Well prepared, Understanding and reads social cues quickly","initiatives":"Helped in Decor for all events, helped with fundraising at Sankey for Dev","growth_areas":"Inconsistent to class","eligible":true,"avg_score":1.67,"level":0,"text_score":3},{"name":"Apoorva","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":0.8,"about":"Very well organised, keeps informed and plans ahead","initiatives":"Created a personalised exam for all 10th kids at the request of the kids.","growth_areas":"Misses social gathering","eligible":true,"avg_score":2.33,"level":1,"text_score":3},{"name":"Nithin","centre":"dev","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":2,"motivation":2,"has_complaints":false,"attendance":0.74,"about":"Motivated, Hardworking, Consistent, Enthusiastic","initiatives":"Involved in science fair, crowdfunding coach","growth_areas":"None as of now","eligible":true,"avg_score":2.33,"level":1,"text_score":3},{"name":"Vrishthi","centre":"isha","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":null,"beyond_call":null,"openness":null,"motivation":null,"has_complaints":false,"attendance":0.17,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.5,"level":2,"text_score":0},{"name":"Aniruddha","centre":"isha","l1_completed":false,"l2_completed":false,"creativity":null,"culture_fit":null,"participation":null,"beyond_call":null,"openness":null,"motivation":null,"has_complaints":false,"attendance":0.0,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":0,"level":1,"text_score":0},{"name":"Guhapriya","centre":"uplift","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Dedicated, Compassionate, and Patient","initiatives":"Remains deeply committed to students' growth while guiding them with empathy and calm understanding.","growth_areas":"","eligible":true,"avg_score":2.5,"level":2,"text_score":2},{"name":"Vanshika","centre":"uplift","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":2,"motivation":3,"has_complaints":false,"attendance":null,"about":"Dedicated, Passionate, and Supportive","initiatives":"Invests time and energy wholeheartedly while standing firmly beside students.","growth_areas":"","eligible":true,"avg_score":2.67,"level":2,"text_score":2},{"name":"Chandan","centre":"uplift","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":3,"has_complaints":false,"attendance":null,"about":"Dedicated, Compassionate, and Patient","initiatives":"Remains deeply committed to students' growth while guiding them with empathy and calm understanding.","growth_areas":"","eligible":true,"avg_score":2.33,"level":1,"text_score":2},{"name":"Mannat","centre":"uplift","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":3,"has_complaints":false,"attendance":null,"about":"Dedicated, Compassionate, and Patient","initiatives":"Remains deeply committed to students' growth while guiding them with empathy and calm understanding.","growth_areas":"","eligible":true,"avg_score":2.5,"level":2,"text_score":2},{"name":"Deiphi","centre":"uplift","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":3,"has_complaints":false,"attendance":null,"about":"Dedicated, Passionate, and Supportive","initiatives":"Invests time and energy wholeheartedly while standing firmly beside students.","growth_areas":"","eligible":true,"avg_score":2.5,"level":2,"text_score":2},{"name":"Jyothika","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":true,"attendance":null,"about":"Intelligent, communicates well. Highly motivated and aligns well with the org","initiatives":"Oversaw ideation for all science fair projects, effectively delegated tasks. Led one activity in the mid year celebrations","growth_areas":"Might be headed for masters.","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Aditi","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":true,"attendance":null,"about":"Consistent, motivated and dedicated.","initiatives":"Lead an activity in the MYC and oversaw one science fair project.","growth_areas":"Needs more confidence. Might be headed for masters","eligible":false,"avg_score":2.33,"level":1,"text_score":3},{"name":"Rachana","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Consistent, experienced","initiatives":"CFR driver, lead an activity in the MYC","growth_areas":"Communication. Needs to be more assertive","eligible":false,"avg_score":2.5,"level":2,"text_score":3},{"name":"Mahika","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":true,"attendance":null,"about":"Curious, Investigative, Dedicated, Kind","initiatives":"Lead the Science fair as the POC as well as saw all the other science projects, helped, organised and managed everything.","growth_areas":"Needs to be more consistent both to classes and LC calls","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Spoorthi","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Reliable, Motivated, Humble, Sociable","initiatives":"Lead activities during MYC and lead a project for science fair (was the only volunteer for this project)","growth_areas":"Take up more ownership, take more initiative. A bit more assertive.","eligible":false,"avg_score":2.33,"level":1,"text_score":3},{"name":"Mokshith","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":1,"culture_fit":2,"participation":2,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Wise, Patience, Listens Actively, Detailed, On time for everything, Reliable Kind","initiatives":"Lead activities during MYC, taught most of the advance kids during science fair by taking inputs from their akkas and annas.","growth_areas":"Be more assertive, take initiative, voice out more opinions","eligible":false,"avg_score":2.17,"level":1,"text_score":3},{"name":"Poorvika","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":true,"attendance":null,"about":"Experienced, Curious, Takes Initiative, Provides Feedback, Can take constructive criticism, Vocal","initiatives":"Lead few activities during MYC, has always been vocal and given ideas and feedback when we have done other small activities for the kids","growth_areas":"Can be too blunt/direct sometimes. Could not be interested in the leadership role.","eligible":false,"avg_score":2.67,"level":2,"text_score":3},{"name":"Prajval","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":2,"has_complaints":true,"attendance":null,"about":"Curious, Dedicated, Reliable, Work Ethic, Detail Oriented","initiatives":"Creatively incorporates history and storytelling in class. In LC calls proactively asks questions and follows up. Encourages the co volunteers","growth_areas":"To be more consistent to class and communicate absence pre-emptively","eligible":false,"avg_score":2.17,"level":1,"text_score":3},{"name":"Niharika","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Reliable, Humble, Team Player","initiatives":"Helped in decor during the MYA, came even at odd times to help with MYA. Always steps up when asked!","growth_areas":"Be more assertive, communication and voice opinions more actively.","eligible":false,"avg_score":2.5,"level":2,"text_score":3},{"name":"Bhavana","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"reliable, honest and polite","initiatives":"helped with decor and events, took ownership with regards to events and planning","growth_areas":"need more consistency and communication","eligible":false,"avg_score":2.33,"level":1,"text_score":3},{"name":"Riddhi","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"reliable, creative and very responsible","initiatives":"helped with science fair prep and mya and always planned extra fun games for kids in class","growth_areas":"not anything really","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Shreya","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":2,"has_complaints":false,"attendance":null,"about":"honest and creative","initiatives":"helped with mya celebration","growth_areas":"need help with confidence and communication","eligible":false,"avg_score":2.17,"level":1,"text_score":3},{"name":"ruthu","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"kind and soft spoken","initiatives":"helped with cfr","growth_areas":"need help with confidence","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"aadi sathwik pandey","centre":"lakshya","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"creative and passionate","initiatives":"helped with cfr and lifeskill workshop","growth_areas":"need help with confidence","eligible":false,"avg_score":3.0,"level":2,"text_score":3},{"name":"Hima Bindhu","centre":"mala","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":2,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.5,"level":2,"text_score":0},{"name":"Deepali","centre":"mala","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":2,"has_complaints":false,"attendance":null,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.33,"level":1,"text_score":0},{"name":"Anupama","centre":"mala","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":true,"attendance":0.58,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.5,"level":1,"text_score":0},{"name":"Sanjana","centre":"mala","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":2,"beyond_call":3,"openness":2,"motivation":2,"has_complaints":false,"attendance":0.58,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.33,"level":1,"text_score":0},{"name":"Ashwin C","centre":"mala","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":2,"openness":2,"motivation":2,"has_complaints":false,"attendance":0.58,"about":"","initiatives":"","growth_areas":"","eligible":false,"avg_score":2.17,"level":1,"text_score":0},{"name":"lishitha","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":2,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"retained volunteer who knows belaku really well and will be able to face any challenges for next year.","initiatives":"After observing her teaching for 2 years, she's doing amazing work. Took care of run club and rewards for all the cf. Checks on co volunteers and helps them.","growth_areas":"nothing","eligible":true,"avg_score":2.67,"level":2,"text_score":3},{"name":"srinidhi","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.9,"about":"Very calm person who thinks about consequences before doing anything. Will think of the best for belaku.","initiatives":"Always thinking about how to improve on teaching. Stepped up for children's day and cf. Supports all the volunteers present at belaku.","growth_areas":"nothing","eligible":true,"avg_score":2.83,"level":2,"text_score":3},{"name":"Lochana","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"A sweet person, handles stuff calmly. Has great potential to manage the centre and can get creative with her leadership.","initiatives":"Creative with worksheets and teaching flow. Has always managed to handle more kids. Helps out her volunteers whenever needed.","growth_areas":"Nothing i can think of","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"Nischay","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Dedicated and capable of handling all leadership responsibilities. Can be strict when needed for kids' sake.","initiatives":"Brings worksheets for the kids. Helped organise a CFR run using his contacts. Helps other volunteers manage noisy kids.","growth_areas":"He might need his co-volunteers to calm him down if things get too chaotic.","eligible":true,"avg_score":2.67,"level":2,"text_score":3},{"name":"Sudipta","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":2,"participation":2,"beyond_call":2,"openness":2,"motivation":2,"has_complaints":true,"attendance":0.75,"about":"Super fun and very active when it comes to conducting any event. Thinks about other volunteers and helps them improve.","initiatives":"Very creative and willing to do something new for kids every weekend. Took incharge of movie night event for crowdfunding. Very friendly and approachable.","growth_areas":"no support needed","eligible":true,"avg_score":2.0,"level":1,"text_score":3},{"name":"Siri","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.7,"about":"Very calm and sweet person who will help out to the fullest.","initiatives":"Can handle more than one kid and makes sure it is engaging. Stepped up during crowdfunding. Always shows up for engagement activities.","growth_areas":"no support needed","eligible":true,"avg_score":2.83,"level":2,"text_score":3},{"name":"chaithanya","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.86,"about":"Will think of all possible ways to improve belaku and willing to put his whole time for it.","initiatives":"Always mapped to a younger kid and came up with good ideas to improve the kid. Plans events and makes sure they are done properly. Encourages co volunteers.","growth_areas":"nothing, no support needed","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"thanushree","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Super energetic and a fun person to be around.","initiatives":"Very creative and always wants the kids to improve. Thinks about sessions for the whole belaku. Stepped up a lot during crowdfunding and helped all the leaders.","growth_areas":"nothing, no support needed","eligible":true,"avg_score":3.0,"level":2,"text_score":3},{"name":"dikshita","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":2,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Has always been teaching really well and is super creative and willing to contribute to everything at the centre.","initiatives":"Always thought of new ways to teach and sat in calls to help leaders make calls fun and energetic. Helps other leaders whenever needed.","growth_areas":"Might need support as and when she faces any new issue at the centre.","eligible":true,"avg_score":2.83,"level":2,"text_score":3},{"name":"nallaapeta sai dhyan santhosh","centre":"belaku","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":0.8,"about":"Will go beyond to conduct any work that is needed for belaku.","initiatives":"Very creative and will do the most needed for belaku kids. Always stepped up for children's day and all CF events. Suggests ideas to co volunteers to improve teaching.","growth_areas":"no support needed","eligible":true,"avg_score":3.0,"level":2,"text_score":3},{"name":"Sri Raksha","centre":"vrudhi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":0.8,"about":"Very mindful and calculative in approach. Most consistent and proactive volunteer. Constant support for co-volunteers.","initiatives":"Brings creativity into classroom through activities like origami. Took full ownership of Role Model Day. Proactively offers solutions during debriefs and fills in for absent volunteers.","growth_areas":"One area where he can improve is stepping in more proactively - sometimes needs a small push.","eligible":true,"avg_score":2.5,"level":2,"text_score":3},{"name":"Dheemanth R","centre":"vrudhi","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":0.9,"about":"Very consistent, responsive, takes initiative. Has handled the class many times. Voices out opinions and is extremely consistent with build logs.","initiatives":"Always gets handmade worksheets and activity sheets. Has handled the class many times on behalf of leaders. Supportive and encouraging to co volunteers.","growth_areas":"Needs a little improvement in public speaking. Gets very nervous.","eligible":true,"avg_score":2.67,"level":2,"text_score":3},{"name":"Sneha","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":2,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Patient, understanding. Very open to perspectives and willing to hear people out. Someone anyone would be comfortable speaking to.","initiatives":"Was there until the very end for science fair. Helped out during offline crowdfunding activities. Regularly consistent to classes and communicates in advance when she can't make it.","growth_areas":"needs to speak more","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Prajna","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Sincere, smart and very prompt to classes.","initiatives":"Volunteered to help during mid year celebrations. Has handled lift sessions when all other volunteers were absent.","growth_areas":"Might be headed for Phd.","eligible":true,"avg_score":2.67,"level":2,"text_score":3},{"name":"Palguni","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":true,"attendance":null,"about":"Fun loving, creative and connects well with her student.","initiatives":"Creates personalised learning material for her student and can handle chaos","growth_areas":"Might be headed for masters.","eligible":true,"avg_score":2.83,"level":2,"text_score":3},{"name":"Lekha","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":true,"attendance":null,"about":"Great when it comes to connecting with others and building a community and in general with kids as well","initiatives":"Was there until the very end for science fair. Regularly consistent to classes and communicates in advance when she can't make it.","growth_areas":"None as of now.","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Nityaanagha","centre":"aadhyavi","l1_completed":false,"l2_completed":false,"creativity":2,"culture_fit":3,"participation":2,"beyond_call":2,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Soft spoken and patient, steps up but also holds space for others","initiatives":"Transparent about what she can and can't do. Builds a safe space around her which makes people want to connect with her.","growth_areas":"needs to speak more","eligible":false,"avg_score":2.33,"level":1,"text_score":3},{"name":"Aditi","centre":"aadhyavi","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":2,"participation":3,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Smart and composed. Actively engaging with kids. Good interaction with volunteers and is a good teacher.","initiatives":"Uses creative methods to teach kids. Instantly agreed to take up the crowdfunding driver's role. Pitches in ideas as and when required.","growth_areas":"None as of now.","eligible":false,"avg_score":2.67,"level":2,"text_score":3},{"name":"Nehaarika","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":2,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":false,"attendance":null,"about":"Usually takes a step back and lets others speak but is great with things and can handle multiple people and perspectives.","initiatives":"Very good when it comes to connecting with people in the community. Has handled more than 4 kids in every class.","growth_areas":"needs a push towards confidence","eligible":false,"avg_score":2.67,"level":2,"text_score":3},{"name":"Likitha","centre":"aadhyavi","l1_completed":false,"l2_completed":false,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":3,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Always smiling and patient with the kids. Even with less time since she joined, has shown immense interest and enthusiasm.","initiatives":"Engages with kids effectively in class. Helping with the crowdfunding by pitching in ideas during rhythm calls and debriefs.","growth_areas":"None as of now.","eligible":false,"avg_score":3.0,"level":2,"text_score":3},{"name":"Aishwarya D","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":3,"beyond_call":2,"openness":3,"motivation":3,"has_complaints":false,"attendance":null,"about":"Enthusiastic and contributes to every conversation and communicates very well","initiatives":"Very consistent, one of the only volunteers with constant kids. Always volunteered to take down MOMs. Always willing to help out especially during science fair.","growth_areas":"needs to be more assertive and a push towards the community","eligible":false,"avg_score":2.83,"level":2,"text_score":3},{"name":"Ashlee","centre":"aadhyavi","l1_completed":true,"l2_completed":true,"creativity":3,"culture_fit":3,"participation":2,"beyond_call":3,"openness":3,"motivation":2,"has_complaints":true,"attendance":null,"about":"Enthusiastic and steps up when needed. Has great people skills and would be great at building a community.","initiatives":"Has always spoken up when she has attended all the calls. Is great with people and makes them feel comfortable. Usually the first one to step up.","growth_areas":"Towards the end of the year (jan onwards) stopped contributing as much","eligible":false,"avg_score":2.67,"level":1,"text_score":3}];
+
+const DIMS = ['creativity','culture_fit','participation','beyond_call','openness','motivation'];
+const DIM_LABELS = ['Creativity','Culture Fit','Participation','Beyond Call','Openness','Motivation'];
+const CENTRES = [...new Set(DATA.map(v => v.centre))];
+
+// Compute composite rank score (0-10)
+DATA.forEach(v => {
+  const textPenalty = (3 - v.text_score) * 0.5;
+  const attScore = v.attendance !== null ? v.attendance * 2 : 1.0;
+  const scores = DIMS.map(d => v[d]).filter(x => x !== null);
+  const avgRaw = scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : 0;
+  const normalised = (avgRaw / 3) * 5;
+  const complaintPenalty = v.has_complaints ? 0.3 : 0;
+  v.rank_score = Math.max(0, normalised + attScore - textPenalty - complaintPenalty);
+  v.rank_score = Math.round(v.rank_score * 10) / 10;
+});
+
+// Sort by rank within level
+DATA.sort((a, b) => b.rank_score - a.rank_score);
+
+let activeLevel = 'all', activeCentre = 'all', activeData = 'all', searchQuery = '';
+const aiCache = {};
+
+function getLevelColor(l) { return l === 2 ? '#4ade80' : l === 1 ? '#fbbf24' : '#f87171'; }
+function getAttColor(att) {
+  if (att === null) return '#7a8099';
+  if (att >= 0.8) return '#4ade80';
+  if (att >= 0.65) return '#fbbf24';
+  return '#f87171';
+}
+
+function init() {
+  const sel = document.getElementById('centreFilter');
+  sel.innerHTML = '<option value="all">All Centres</option>';
+  CENTRES.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c.charAt(0).toUpperCase() + c.slice(1);
+    sel.appendChild(opt);
+  });
+  renderHeaderStats(); renderCentreChart(); renderDonut(); renderDimensionScores(); renderCards();
+
+  document.querySelectorAll('#levelFilter .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#levelFilter .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); activeLevel = btn.dataset.level; renderCards();
+    });
+  });
+  document.querySelectorAll('#dataFilter .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#dataFilter .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); activeData = btn.dataset.data; renderCards();
+    });
+  });
+  sel.addEventListener('change', () => { activeCentre = sel.value; renderCards(); });
+  document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value.toLowerCase(); renderCards(); });
+}
+
+function getFiltered() {
+  return DATA.filter(v => {
+    if (activeLevel !== 'all' && v.level !== parseInt(activeLevel)) return false;
+    if (activeCentre !== 'all' && v.centre !== activeCentre) return false;
+    if (activeData === 'complete' && v.text_score < 3) return false;
+    if (activeData === 'incomplete' && v.text_score === 3) return false;
+    if (searchQuery && !v.name.toLowerCase().includes(searchQuery)) return false;
+    return true;
+  });
+}
+
+function renderHeaderStats() {
+  const l2 = DATA.filter(v => v.level === 2).length;
+  const l1 = DATA.filter(v => v.level === 1).length;
+  const l0 = DATA.filter(v => v.level === 0).length;
+  const incomplete = DATA.filter(v => v.text_score < 3).length;
+  document.getElementById('headerStats').innerHTML = `
+    <div class="stat-pill total"><span class="num">${DATA.length}</span><span class="lbl">Total</span></div>
+    <div class="stat-pill l2"><span class="num">${l2}</span><span class="lbl">Level 2</span></div>
+    <div class="stat-pill l1"><span class="num">${l1}</span><span class="lbl">Level 1</span></div>
+    <div class="stat-pill l0"><span class="num">${l0}</span><span class="lbl">Level 0</span></div>
+    <div class="stat-pill incomplete"><span class="num">${incomplete}</span><span class="lbl">⚠ No Text</span></div>`;
+}
+
+function renderCentreChart() {
+  let html = '';
+  CENTRES.forEach(c => {
+    const vols = DATA.filter(v => v.centre === c);
+    if (!vols.length) return;
+    const total = vols.length;
+    const l2 = vols.filter(v=>v.level===2).length, l1 = vols.filter(v=>v.level===1).length, l0 = vols.filter(v=>v.level===0).length;
+    html += `<div class="centre-bar-wrap">
+      <div class="centre-bar-label">
+        <span class="name">${c}</span>
+        <span style="color:var(--muted);font-size:11px">${total} · <span style="color:#4ade80">${l2}</span>/<span style="color:#fbbf24">${l1}</span>/<span style="color:#f87171">${l0}</span></span>
+      </div>
+      <div class="centre-bar-track">
+        <div style="width:${l2/total*100}%;height:100%;background:#4ade80"></div>
+        <div style="width:${l1/total*100}%;height:100%;background:#fbbf24"></div>
+        <div style="width:${l0/total*100}%;height:100%;background:#f87171"></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('centreChart').innerHTML = html;
+}
+
+function renderDonut() {
+  const l2 = DATA.filter(v=>v.level===2).length, l1 = DATA.filter(v=>v.level===1).length, l0 = DATA.filter(v=>v.level===0).length;
+  const total = DATA.length, r = 40, cx = 55, cy = 55, circ = 2*Math.PI*r;
+  const segs = [{c:l2,col:'#4ade80',lbl:'Level 2'},{c:l1,col:'#fbbf24',lbl:'Level 1'},{c:l0,col:'#f87171',lbl:'Level 0'}];
+  let off = 0;
+  const svg = `<svg width="110" height="110">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1e222c" stroke-width="16"/>
+    ${segs.map(s => { const d=(s.c/total)*circ, str=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.col}" stroke-width="16" stroke-dasharray="${d} ${circ-d}" stroke-dashoffset="${-off*circ}" transform="rotate(-90 ${cx} ${cy})"/>`; off+=s.c/total; return str; }).join('')}
+    <text x="${cx}" y="${cy-4}" text-anchor="middle" fill="#fff" font-family="Syne,sans-serif" font-size="17" font-weight="800">${total}</text>
+    <text x="${cx}" y="${cy+10}" text-anchor="middle" fill="#7a8099" font-size="8">TOTAL</text>
+  </svg>`;
+  const legend = segs.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.col}"></div><b style="color:#e8eaf0">${s.c}</b><span style="color:#7a8099">${s.lbl}</span></div>`).join('');
+  document.getElementById('donutWrap').innerHTML = svg + `<div class="donut-legend">${legend}</div>`;
+}
+
+function renderDimensionScores() {
+  let html = '';
+  DIMS.forEach((dim,i) => {
+    const vals = DATA.map(v=>v[dim]).filter(x=>x!==null);
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+    const col = avg>=2.5?'#4ade80':avg>=2.0?'#fbbf24':'#f87171';
+    html += `<div class="radar-item"><div class="radar-row"><span class="radar-lbl">${DIM_LABELS[i]}</span><span style="font-size:11px;font-weight:700;color:${col}">${avg.toFixed(1)}</span></div>
+      <div class="radar-track"><div style="height:100%;width:${avg/3*100}%;background:${col};border-radius:99px"></div></div></div>`;
+  });
+  document.getElementById('dimensionScores').innerHTML = html;
+}
+
+function rankClass(v) {
+  if (v.rank_score >= 7) return 'r-high';
+  if (v.rank_score >= 5) return 'r-mid';
+  return 'r-low';
+}
+
+function renderCards() {
+  const filtered = getFiltered();
+  const container = document.getElementById('volContainer');
+  if (!filtered.length) { container.innerHTML = '<div class="empty-state">No volunteers match your filters.</div>'; return; }
+
+  const groups = activeLevel === 'all'
+    ? [[2,filtered.filter(v=>v.level===2)],[1,filtered.filter(v=>v.level===1)],[0,filtered.filter(v=>v.level===0)]]
+    : [[parseInt(activeLevel), filtered]];
+
+  let html = '';
+  groups.forEach(([level, vols]) => {
+    if (!vols.length) return;
+    const desc = level===2?'Reliable, shows initiative, strong team player':level===1?'Has potential, needs time & consistency':'Not ready for leadership yet';
+    html += `<div class="section-header">
+      <div class="section-title">
+        <span class="level-badge l${level}">Level ${level}</span>
+        <span style="color:var(--muted);font-size:12px;font-weight:400">— ${desc}</span>
+        <span style="color:var(--muted);font-size:11px;margin-left:6px">${vols.length} volunteer${vols.length>1?'s':''}</span>
+      </div>
+    </div>
+    <div class="cards-grid">${vols.map(v => renderCard(v)).join('')}</div>`;
+  });
+  container.innerHTML = html;
+}
+
+function renderCard(v) {
+  const lc = `l${v.level}`;
+  const incomplete = v.text_score < 3;
+  const miniScores = DIMS.map((d,i) => {
+    const val = v[d];
+    const cls = val===3?'s3':val===2?'s2':val===1?'s1':'sn';
+    return `<div class="score-box"><div class="mini-score ${cls}">${val||'?'}</div><div class="mini-score-label">${DIM_LABELS[i].substring(0,3)}</div></div>`;
+  }).join('');
+
+  const att = v.attendance, attCol = getAttColor(att);
+  const attPct = att!==null ? Math.round(att*100)+'%' : 'N/A';
+  const flags = [];
+  if (v.l1_completed) flags.push('<span title="L1 Completed">✅</span>');
+  if (v.l2_completed) flags.push('<span title="L2 Done">🎯</span>');
+  if (v.has_complaints) flags.push('<span title="Complaints noted">⚠️</span>');
+  if (v.eligible) flags.push('<span title="Eligible">🌟</span>');
+  if (incomplete) flags.push('<span title="Incomplete data">📋</span>');
+
+  const nameDisplay = v.name.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  const oneLinerKey = `ol_${v.name}`;
+  const cachedOL = aiCache[oneLinerKey];
+
+  let oneLinerHtml = '';
+  if (incomplete) {
+    oneLinerHtml = `<div class="one-liner no-data">⚠ Incomplete profile — text fields missing. Ranked lower.</div>`;
+  } else if (cachedOL) {
+    oneLinerHtml = `<div class="one-liner">${cachedOL}</div>`;
+  } else {
+    oneLinerHtml = `<div class="one-liner loading" id="ol_${v.name.replace(/\s+/g,'_')}" data-name="${v.name}">Loading insight…</div>`;
+  }
+
+  return `<div class="vol-card ${lc}${incomplete?' incomplete-data':''}" onclick="showModal('${v.name.replace(/'/g,"\\'")}')">
+    <div class="vol-card-header">
+      <div>
+        <div class="vol-name">${nameDisplay}</div>
+        <div class="vol-centre">${v.centre} centre</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span class="level-badge ${lc}">L${v.level}</span>
+        <span class="rank-badge ${rankClass(v)}">score ${v.rank_score}</span>
+      </div>
+    </div>
+    ${oneLinerHtml}
+    <div class="vol-mini-scores">${miniScores}</div>
+    <div class="vol-footer">
+      <div class="att-bar-wrap">
+        <span class="att-label">Att.</span>
+        <div class="att-bar-track"><div class="att-bar-fill" style="width:${att!==null?Math.round(att*100)+'%':'40%'};background:${attCol}"></div></div>
+        <span class="att-pct" style="color:${attCol}">${attPct}</span>
+      </div>
+      <div class="flags">${flags.join('')}</div>
+    </div>
+  </div>`;
+}
+
+// Load one-liners progressively via AI API
+async function loadOneLiner(v) {
+  const key = `ol_${v.name}`;
+  if (aiCache[key]) return;
+  if (v.text_score < 3) return;
+
+  const prompt = `You are assessing an Emerging Leader (EL) volunteer for an education NGO.
+
+Volunteer data:
+- Name: ${v.name}, Centre: ${v.centre}
+- About: ${v.about}
+- Initiatives: ${v.initiatives}
+- Growth areas: ${v.growth_areas}
+- Scores: Creativity ${v.creativity}/3, Culture Fit ${v.culture_fit}/3, Participation ${v.participation}/3, Beyond Call ${v.beyond_call}/3, Openness ${v.openness}/3, Motivation ${v.motivation}/3
+- Attendance: ${v.attendance !== null ? Math.round(v.attendance*100)+'%' : 'not tracked'}
+- Leadership Level: ${v.level} (0=not ready, 1=potential, 2=strong candidate)
+
+Write ONE crisp sentence (max 20 words) that captures this person's leadership readiness essence. Be specific, honest, and punchy. No fluff.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c=>c.text||'').join('').trim() || '';
+    if (text) {
+      aiCache[key] = text;
+      const el = document.getElementById(`ol_${v.name.replace(/\s+/g,'_')}`);
+      if (el) { el.textContent = text; el.classList.remove('loading'); }
+    }
+  } catch(e) {
+    const el = document.getElementById(`ol_${v.name.replace(/\s+/g,'_')}`);
+    if (el) { el.textContent = v.about ? `"${v.about.substring(0,80)}${v.about.length>80?'…':''}"` : 'No insight available.'; el.classList.remove('loading'); }
+  }
+}
+
+async function loadVisibleOneLiners() {
+  const els = document.querySelectorAll('.one-liner.loading');
+  const batch = [];
+  els.forEach(el => {
+    const name = el.dataset.name;
+    const v = DATA.find(x => x.name === name);
+    if (v) batch.push(v);
+  });
+  for (const v of batch) {
+    loadOneLiner(v);
+    await new Promise(r => setTimeout(r, 150));
+  }
+}
+
+// SWOT generation
+async function generateSWOT(v) {
+  const key = `swot_${v.name}`;
+  if (aiCache[key]) return aiCache[key];
+
+  const hasData = v.text_score >= 2;
+  const prompt = `You are evaluating an Emerging Leader (EL) volunteer for an education NGO called U&I.
+
+Volunteer profile:
+- Name: ${v.name}, Centre: ${v.centre}
+- About: ${v.about || 'Not provided'}
+- Initiatives taken: ${v.initiatives || 'Not provided'}
+- Growth areas: ${v.growth_areas || 'Not provided'}
+- Scores (1-3): Creativity ${v.creativity||'?'}, Culture Fit ${v.culture_fit||'?'}, Participation ${v.participation||'?'}, Beyond Call of Duty ${v.beyond_call||'?'}, Openness to Feedback ${v.openness||'?'}, Motivation ${v.motivation||'?'}
+- Attendance: ${v.attendance!==null?Math.round(v.attendance*100)+'%':'not recorded'}
+- Complaints noted: ${v.has_complaints?'Yes':'No'}
+- L1 Training: ${v.l1_completed?'Done':'Pending'}, L2 Orientation: ${v.l2_completed?'Done':'Pending'}
+- Leadership readiness level: ${v.level} (0=not ready, 1=needs time, 2=strong candidate)
+
+Respond ONLY with valid JSON in this exact format (no markdown, no backticks):
+{"S":["strength 1","strength 2","strength 3"],"W":["weakness 1","weakness 2"],"O":["opportunity 1","opportunity 2"],"T":["threat/risk 1","threat/risk 2"]}
+
+Each item max 12 words. Be specific to this person's actual data. S=Strengths, W=Weaknesses, O=Opportunities for growth, T=Threats/risks to their leadership journey.`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await res.json();
+  const raw = data.content?.map(c=>c.text||'').join('').trim() || '{}';
+  try {
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    aiCache[key] = parsed;
+    return parsed;
+  } catch(e) { return null; }
+}
+
+async function showModal(name) {
+  const v = DATA.find(x => x.name === name);
+  if (!v) return;
+  const nameDisplay = v.name.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  const attPct = v.attendance!==null ? Math.round(v.attendance*100)+'%' : 'N/A';
+  const attCol = getAttColor(v.attendance);
+
+  const scores = DIMS.map((d,i) => {
+    const val = v[d], pct = val?val/3*100:0;
+    const col = val===3?'#4ade80':val===2?'#fbbf24':val===1?'#f87171':'#7a8099';
+    return `<div class="radar-item"><div class="radar-row">
+      <span class="radar-lbl">${DIM_LABELS[i]}</span>
+      <div class="radar-track"><div style="height:100%;width:${pct}%;background:${col};border-radius:99px"></div></div>
+      <span style="font-size:11px;font-weight:700;color:${col};min-width:14px;text-align:right">${val||'?'}</span>
+    </div></div>`;
+  }).join('');
+
+  const incomplete = v.text_score < 3;
+  const oneLiner = aiCache[`ol_${v.name}`] || (incomplete ? '⚠ Incomplete profile — text data missing for this volunteer.' : 'Generating insight…');
+
+  let body = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+      <div>
+        <div class="modal-name">${nameDisplay}</div>
+        <div class="modal-sub">${v.centre} centre · Att: <span style="color:${attCol};font-weight:700">${attPct}</span> · Rank Score: <span style="color:var(--accent);font-weight:700">${v.rank_score}</span></div>
+      </div>
+      <span class="level-badge l${v.level}" style="font-size:13px;padding:6px 14px">Level ${v.level}</span>
+    </div>
+    <div class="modal-oneliner" id="modal-oneliner">${oneLiner}</div>
+    ${incomplete ? `<div class="no-data-banner">⚠ This volunteer's profile has incomplete text fields. Their rank has been penalised. Leaders should fill in the About, Initiatives and Growth Areas fields.</div>` : ''}
+    <div class="modal-section">
+      <div class="modal-section-title">📊 Dimension Scores</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${scores}</div>
+    </div>
+    ${v.about ? `<div class="modal-section"><div class="modal-section-title">👤 About</div><div class="modal-text">${v.about}</div></div>` : ''}
+    ${v.initiatives ? `<div class="modal-section"><div class="modal-section-title">🚀 Initiatives</div><div class="modal-text">${v.initiatives}</div></div>` : ''}
+    ${v.growth_areas && v.growth_areas.toLowerCase() !== 'nothing' && v.growth_areas.toLowerCase() !== 'none as of now' ? `<div class="modal-section"><div class="modal-section-title">🌱 Growth Areas</div><div class="modal-text">${v.growth_areas}</div></div>` : ''}
+    <div class="modal-section">
+      <div class="modal-section-title">✅ Status</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="metric-tag ${v.l1_completed?'good':'warn'}">${v.l1_completed?'✓':'✗'} L1</span>
+        <span class="metric-tag ${v.l2_completed?'good':'warn'}">${v.l2_completed?'✓':'✗'} L2</span>
+        <span class="metric-tag ${!v.has_complaints?'good':'warn'}">${!v.has_complaints?'✓ Clean':'⚠ Complaints'}</span>
+        <span class="metric-tag ${v.eligible?'good':'warn'}">${v.eligible?'🌟 Eligible':'— TBD'}</span>
+        <span class="metric-tag ${v.text_score===3?'good':'bad'}">${v.text_score===3?'✓ Full Profile':'⚠ Incomplete Profile'}</span>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">🔍 SWOT Analysis</div>
+      <div id="swot-content">
+        <div class="swot-loading"><div class="spinner"></div>Generating SWOT with AI…</div>
+      </div>
+    </div>`;
+
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalOverlay').classList.add('open');
+
+  // Load one-liner in modal if not cached
+  if (!incomplete && !aiCache[`ol_${v.name}`]) {
+    loadOneLiner(v).then(() => {
+      const el = document.getElementById('modal-oneliner');
+      if (el && aiCache[`ol_${v.name}`]) el.textContent = aiCache[`ol_${v.name}`];
+    });
+  }
+
+  // Generate SWOT
+  const cached = aiCache[`swot_${v.name}`];
+  if (cached) {
+    renderSWOT(cached);
+  } else {
+    generateSWOT(v).then(swot => {
+      if (swot) renderSWOT(swot);
+      else document.getElementById('swot-content').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">Could not generate SWOT. Please check your connection.</div>';
+    });
+  }
+}
+
+function renderSWOT(swot) {
+  const el = document.getElementById('swot-content');
+  if (!el) return;
+  const labels = { S: '💪 Strengths', W: '⚠ Weaknesses', O: '🚀 Opportunities', T: '🌩 Threats' };
+  el.innerHTML = `<div class="swot-grid">
+    ${['S','W','O','T'].map(k => `
+      <div class="swot-box ${k}">
+        <div class="swot-label">${labels[k]}</div>
+        <ul class="swot-items">${(swot[k]||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+      </div>`).join('')}
+  </div>`;
+}
+
+function closeModal(e) {
+  if (!e || e.target===document.getElementById('modalOverlay') || e.target.classList.contains('modal-close')) {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(e); });
+
+init();
+
+// Lazy load one-liners after render
+setTimeout(() => loadVisibleOneLiners(), 800);
+</script>
+</body>
+</html>
